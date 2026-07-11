@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Retiro · ADPV × Nutriliq 10/40MV</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+<style>
+:root{
+  --bg:#f4f5f2; --card:#ffffff; --header:#1d3a2a;
+  --text:#22301f; --muted:#6b7568; --line:#e3e6df;
+  --verde:#2e7d4f; --naranja:#e08b3d; --rojo:#c0453e; --azul:#3f6fa8; --ambar:#b98a1f;
+  --pos:#2e7d4f; --neg:#c0453e; --radius:10px; --gap:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+.wrap{max-width:1360px;margin:0 auto;padding:var(--gap)}
+header{background:var(--header);color:#fff;padding:18px 22px;border-radius:var(--radius);margin-bottom:var(--gap);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{font-size:19px;font-weight:650}
+header .sub{font-size:12.5px;color:rgba(255,255,255,.75);margin-top:2px}
+.filters{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg label{font-size:11px;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.4px}
+.fg select,.fg input{padding:6px 9px;border:1px solid rgba(255,255,255,.25);border-radius:6px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;min-width:130px}
+.fg select option{background:var(--header)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--gap);margin-bottom:var(--gap)}
+.kpi{background:var(--card);border-radius:var(--radius);padding:14px 18px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.kpi .l{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi .v{font-size:26px;font-weight:750;margin-top:2px}
+.kpi .c{font-size:12.5px;font-weight:550;margin-top:2px;color:var(--muted)}
+.kpi .c.pos{color:var(--pos)} .kpi .c.neg{color:var(--neg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:var(--gap);margin-bottom:var(--gap)}
+.card{background:var(--card);border-radius:var(--radius);padding:16px 20px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.card h3{font-size:14px;font-weight:650;margin-bottom:4px}
+.card .hint{font-size:12px;color:var(--muted);margin-bottom:10px}
+.card canvas{max-height:290px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;cursor:pointer;user-select:none}
+thead th:hover{color:var(--text)}
+tbody td{padding:7px 10px;border-bottom:1px solid #f0f2ec;white-space:nowrap}
+tbody tr:hover{background:#f7f8f4}
+td.num,th.num{text-align:right}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;font-weight:600}
+.badge.ml{background:#e6f0e9;color:#265c3c}.badge.go{background:#fdf1e3;color:#9a5f16}
+.badge.alerta{background:#fbe9e7;color:#b03e2e}
+.badge.ok{background:#e6f0e9;color:#265c3c}
+.warn{background:#fff8e6;border:1px solid #eadfb5;border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:var(--gap)}
+.tblwrap{overflow-x:auto}
+.costbar{display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:13px;margin-top:10px;background:#f7f8f4;border-radius:8px;padding:10px 14px}
+.costbar input{width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+.costbar .r{font-weight:650}
+footer{font-size:12px;color:var(--muted);padding:8px 4px 20px;line-height:1.6}
+.pill{font-size:11px;background:rgba(255,255,255,.15);padding:2px 9px;border-radius:10px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media print{.filters{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <h1>El Retiro · Recría — ADPV × Nutriliq 10/40MV</h1>
+    <div class="sub">Triangulación pesadas ↔ consumo de lamedores · densidad 1,3 kg/L · <span class="pill" id="pill-fecha"></span></div>
+  </div>
+  <div class="filters">
+    <div class="fg"><label>Tropa</label>
+      <select id="f-tropa" onchange="app.apply()">
+        <option value="all">Todas</option>
+        <option value="El Retiro">Propios (Marca Líquida)</option>
+        <option value="Gral Obligado">Compra Gral Obligado</option>
+      </select></div>
+    <div class="fg"><label>Categoría</label><select id="f-cat" onchange="app.apply()"><option value="all">Todas</option></select></div>
+    <div class="fg"><label>Buscar caravana</label><input id="f-busca" type="text" placeholder="ej. 164C26" oninput="app.apply()"></div>
+  </div>
+</header>
+
+<section class="kpis">
+  <div class="kpi"><div class="l">Animales en seguimiento</div><div class="v" id="k-n">–</div><div class="c" id="k-n-c"></div></div>
+  <div class="kpi"><div class="l">ADPV jun → jul</div><div class="v" id="k-adpv">–</div><div class="c" id="k-adpv-c"></div></div>
+  <div class="kpi"><div class="l">Consumo último período</div><div class="v" id="k-cons">–</div><div class="c" id="k-cons-c"></div></div>
+  <div class="kpi"><div class="l">kg Nutriliq / kg ganado</div><div class="v" id="k-conv">–</div><div class="c" id="k-conv-c"></div></div>
+  <div class="kpi"><div class="l">Peso promedio (02/07)</div><div class="v" id="k-peso">–</div><div class="c" id="k-peso-c"></div></div>
+  <div class="kpi"><div class="l">Alertas ADPV negativo</div><div class="v" id="k-alertas">–</div><div class="c" id="k-alertas-c">último tramo jun→jul</div></div>
+  <div class="kpi"><div class="l">Pasto: índice verde</div><div class="v" id="k-pasto">–</div><div class="c" id="k-pasto-c"></div></div>
+</section>
+
+<div class="warn" id="insight"></div>
+
+<section class="grid">
+  <div class="card" style="grid-column:1/-1">
+    <h3>La foto completa: peso × pasto × suplemento</h3>
+    <div class="hint">Peso promedio de la recría (eje izq.) · índice verde de los lotes (eje der.) · consumo de Nutriliq en escalones por período (eje der. externo) · todo sobre la misma línea de tiempo</div>
+    <canvas id="ch-todo" style="max-height:330px"></canvas>
+  </div>
+  <div class="card">
+    <h3>Evolución del peso promedio por tropa</h3>
+    <div class="hint">Promedio de animales pesados en cada campaña · flechas = cargas de lamedores</div>
+    <canvas id="ch-peso"></canvas>
+  </div>
+  <div class="card">
+    <h3>Triangulación: ADPV vs consumo de Nutriliq</h3>
+    <div class="hint">Barras: ADPV promedio del tramo (kg/día) · Línea: consumo promedio del tramo (g/boca/día)</div>
+    <canvas id="ch-tri"></canvas>
+  </div>
+  <div class="card">
+    <h3>Estado del pasto: índice verde por lote (Gatton Panic)</h3>
+    <div class="hint">Estimado por color desde los mapas de salud satelitales (0 = suelo/seco · 100 = biomasa alta) · líneas punteadas = pesadas · ▲ = cargas de lamedores</div>
+    <canvas id="ch-pasto"></canvas>
+  </div>
+  <div class="card">
+    <h3>Distribución del ADPV junio → julio</h3>
+    <div class="hint">Cantidad de animales por rango de ganancia diaria (kg/día)</div>
+    <canvas id="ch-hist"></canvas>
+  </div>
+  <div class="card">
+    <h3>Consumo por período de carga</h3>
+    <div class="hint">Lamedores Naranja + Rojo 1 · bocas = propios + Villar (todos consumen; los de Villar no se pesan)</div>
+    <div class="tblwrap"><table id="t-cons"></table></div>
+    <div class="costbar">
+      <span>Precio Nutriliq $/kg:</span><input id="precio" type="number" min="0" step="10" placeholder="ej. 950" oninput="app.costos()">
+      <span id="c-boca" class="r"></span><span id="c-kg" class="r"></span>
+    </div>
+  </div>
+</section>
+
+<section class="card" style="margin-bottom:var(--gap)">
+  <h3>Planilla por animal</h3>
+  <div class="hint" id="t-hint"></div>
+  <div class="tblwrap"><table id="t-animales"></table></div>
+</section>
+
+<footer>
+  <b>Supuestos:</b> cantidades cargadas en litros convertidas a kg con densidad 1,3 kg/L · lamedores vacíos en cada recarga (consumo del período = carga anterior) ·
+  consumo repartido entre todas las bocas presentes (incluye 50 de Villar, que pagan pastaje y no se pesan) ·
+  ADPV calculado entre pesadas consecutivas de cada animal con fechas reales de balanza ·
+  pesadas base de mayo (13 y 18/05) son previas al inicio de suplementación (27/05) ·
+  índice verde estimado clasificando el color de cada píxel de los mapas de salud satelitales contra la rampa de la leyenda, dentro de los polígonos de Lote 2 y Lote 9 (incluye monte: usar como tendencia relativa).
+  <br><b>Fuente:</b> planillas Pesadas-insights (mayo–julio 2026) + registro manual de cargas Nutriliq (Recría).
+</footer>
+</div>
+
+<script>
+const D = {"hoy": "11/07/2026", "periodos": [{"ini": "2026-05-27", "fin": "2026-06-19", "litros": 700, "kg": 910.0, "bocas": 209, "bocas_j": 159, "bocas_v": 50, "lote": "Lote 2", "dias": 23, "g_boca_dia": 189.3}, {"ini": "2026-06-19", "fin": "2026-07-04", "litros": 1000, "kg": 1300.0, "bocas": 209, "bocas_j": 159, "bocas_v": 50, "lote": "Lote 9", "dias": 15, "g_boca_dia": 414.7}, {"ini": "2026-07-04", "fin": null, "litros": 1000, "kg": 1300.0, "bocas": 201, "bocas_j": 151, "bocas_v": 50, "lote": "Lote 9", "dias": null, "g_boca_dia": null}], "tramo_supl": {"mj_g": 115.0, "jj_g": 335.0}, "pasto": [{"fecha": "2026-05-08", "l9": 37.8, "l2": 39.7, "l9_seco": 1.6, "l2_seco": 0.1}, {"fecha": "2026-05-13", "l9": 36.3, "l2": 37.3, "l9_seco": 1.9, "l2_seco": 0.1}, {"fecha": "2026-05-18", "l9": 34.9, "l2": 35.0, "l9_seco": 3.6, "l2_seco": 0.2}, {"fecha": "2026-05-23", "l9": 30.8, "l2": 29.7, "l9_seco": 6.9, "l2_seco": 1.2}, {"fecha": "2026-06-22", "l9": 23.3, "l2": 22.4, "l9_seco": 67.5, "l2_seco": 57.6}, {"fecha": "2026-06-27", "l9": 19.2, "l2": 17.0, "l9_seco": 92.8, "l2_seco": 94.4}], "animales": [{"visual": "102C", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": null, "junio": 348.0, "julio": 377.0, "adpv_mj": null, "adpv_jj": 1.448, "supl_jj": 6.72}, {"visual": "103C", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": null, "junio": 341.0, "julio": 355.0, "adpv_mj": null, "adpv_jj": 0.702, "supl_jj": 6.72}, {"visual": "106C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 168.5, "junio": 170.5, "julio": 184.0, "adpv_mj": 0.079, "adpv_jj": 0.671, "supl_jj": 6.72}, {"visual": "107C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 197.0, "junio": 199.5, "julio": 209.0, "adpv_mj": 0.098, "adpv_jj": 0.476, "supl_jj": 6.72}, {"visual": "108C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 200.0, "junio": 193.0, "julio": 196.5, "adpv_mj": -0.276, "adpv_jj": 0.174, "supl_jj": 6.72}, {"visual": "109C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 139.0, "junio": 144.5, "julio": 149.0, "adpv_mj": 0.216, "adpv_jj": 0.225, "supl_jj": 6.72}, {"visual": "10", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 239.0, "junio": 232.0, "julio": 247.0, "adpv_mj": -0.23, "adpv_jj": 0.747, "supl_jj": 6.72}, {"visual": "110C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 158.0, "junio": 147.5, "julio": null, "adpv_mj": -0.412, "adpv_jj": null, "supl_jj": null}, {"visual": "111C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 192.0, "junio": 185.0, "julio": 200.0, "adpv_mj": -0.275, "adpv_jj": 0.752, "supl_jj": 6.72}, {"visual": "112C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 189.0, "junio": 193.0, "julio": 190.5, "adpv_mj": 0.157, "adpv_jj": -0.125, "supl_jj": 6.72}, {"visual": "113C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 164.0, "junio": 171.5, "julio": 178.5, "adpv_mj": 0.295, "adpv_jj": 0.348, "supl_jj": 6.72}, {"visual": "114C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 178.5, "junio": 173.5, "julio": 185.0, "adpv_mj": -0.196, "adpv_jj": 0.576, "supl_jj": 6.72}, {"visual": "115C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 202.0, "junio": 203.0, "julio": 211.0, "adpv_mj": 0.039, "adpv_jj": 0.399, "supl_jj": 6.72}, {"visual": "116C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": null, "junio": null, "julio": 185.5, "adpv_mj": null, "adpv_jj": null, "supl_jj": null}, {"visual": "117C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 195.5, "junio": 201.0, "julio": 200.0, "adpv_mj": 0.217, "adpv_jj": -0.05, "supl_jj": 6.72}, {"visual": "118C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 236.0, "junio": 238.0, "julio": 251.0, "adpv_mj": 0.078, "adpv_jj": 0.652, "supl_jj": 6.72}, {"visual": "119C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 169.0, "junio": 169.0, "julio": 175.5, "adpv_mj": 0.0, "adpv_jj": 0.325, "supl_jj": 6.72}, {"visual": "11", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 190.0, "junio": 184.0, "julio": 209.0, "adpv_mj": -0.197, "adpv_jj": 1.246, "supl_jj": 6.72}, {"visual": "120C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 143.0, "junio": 148.0, "julio": 160.5, "adpv_mj": 0.197, "adpv_jj": 0.623, "supl_jj": 6.72}, {"visual": "121C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 144.0, "junio": 141.0, "julio": 150.5, "adpv_mj": -0.118, "adpv_jj": 0.473, "supl_jj": 6.72}, {"visual": "122C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 223.0, "junio": 218.0, "julio": 221.0, "adpv_mj": -0.197, "adpv_jj": 0.15, "supl_jj": 6.72}, {"visual": "123C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 178.5, "junio": 180.0, "julio": 190.0, "adpv_mj": 0.059, "adpv_jj": 0.5, "supl_jj": 6.72}, {"visual": "124C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 185.0, "junio": 189.0, "julio": 194.5, "adpv_mj": 0.158, "adpv_jj": 0.273, "supl_jj": 6.72}, {"visual": "125C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 147.5, "junio": 138.5, "julio": 158.0, "adpv_mj": -0.353, "adpv_jj": 0.978, "supl_jj": 6.72}, {"visual": "126C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 173.5, "junio": 176.0, "julio": 180.0, "adpv_mj": 0.098, "adpv_jj": 0.2, "supl_jj": 6.72}, {"visual": "127C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 155.0, "junio": 161.0, "julio": 179.0, "adpv_mj": 0.236, "adpv_jj": 0.898, "supl_jj": 6.72}, {"visual": "128C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 196.5, "junio": 199.5, "julio": 204.0, "adpv_mj": 0.118, "adpv_jj": 0.224, "supl_jj": 6.72}, {"visual": "129C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 163.0, "junio": 168.5, "julio": 166.0, "adpv_mj": 0.217, "adpv_jj": -0.125, "supl_jj": 6.72}, {"visual": "12", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 216.0, "junio": 212.0, "julio": 223.0, "adpv_mj": -0.132, "adpv_jj": 0.548, "supl_jj": 6.72}, {"visual": "130C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 155.0, "junio": 160.0, "julio": 168.0, "adpv_mj": 0.197, "adpv_jj": 0.397, "supl_jj": 6.72}, {"visual": "131C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 139.0, "junio": 151.5, "julio": 154.0, "adpv_mj": 0.493, "adpv_jj": 0.125, "supl_jj": 6.72}, {"visual": "132C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 200.0, "junio": 202.0, "julio": 211.0, "adpv_mj": 0.079, "adpv_jj": 0.45, "supl_jj": 6.72}, {"visual": "133C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 158.5, "junio": 157.0, "julio": 176.5, "adpv_mj": -0.059, "adpv_jj": 0.978, "supl_jj": 6.72}, {"visual": "134C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 173.0, "junio": 162.0, "julio": 167.0, "adpv_mj": -0.433, "adpv_jj": 0.249, "supl_jj": 6.72}, {"visual": "135C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 190.0, "junio": 185.0, "julio": 193.0, "adpv_mj": -0.197, "adpv_jj": 0.398, "supl_jj": 6.72}, {"visual": "136C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 204.0, "junio": 196.5, "julio": 204.0, "adpv_mj": -0.294, "adpv_jj": 0.375, "supl_jj": 6.72}, {"visual": "137C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 141.5, "junio": 141.0, "julio": 155.5, "adpv_mj": -0.02, "adpv_jj": 0.724, "supl_jj": 6.72}, {"visual": "138C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 148.5, "junio": 148.5, "julio": 156.0, "adpv_mj": 0.0, "adpv_jj": 0.375, "supl_jj": 6.72}, {"visual": "139C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 163.0, "junio": 168.5, "julio": 181.5, "adpv_mj": 0.216, "adpv_jj": 0.652, "supl_jj": 6.72}, {"visual": "13", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 196.0, "junio": 194.5, "julio": 197.5, "adpv_mj": -0.049, "adpv_jj": 0.149, "supl_jj": 6.72}, {"visual": "140C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 175.5, "junio": 180.0, "julio": 184.0, "adpv_mj": 0.177, "adpv_jj": 0.2, "supl_jj": 6.72}, {"visual": "141C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 192.0, "junio": 190.0, "julio": 202.0, "adpv_mj": -0.079, "adpv_jj": 0.6, "supl_jj": 6.72}, {"visual": "142C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 165.5, "junio": 163.0, "julio": 173.0, "adpv_mj": -0.099, "adpv_jj": 0.498, "supl_jj": 6.72}, {"visual": "143C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 212.0, "junio": 213.0, "julio": 228.0, "adpv_mj": 0.039, "adpv_jj": 0.747, "supl_jj": 6.72}, {"visual": "144C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 136.5, "junio": 140.5, "julio": 142.0, "adpv_mj": 0.157, "adpv_jj": 0.075, "supl_jj": 6.72}, {"visual": "145C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 164.5, "junio": 162.5, "julio": 168.5, "adpv_mj": -0.078, "adpv_jj": 0.3, "supl_jj": 6.72}, {"visual": "146C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 189.0, "junio": 179.0, "julio": 180.0, "adpv_mj": -0.392, "adpv_jj": 0.05, "supl_jj": 6.72}, {"visual": "147C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 248.0, "junio": 188.0, "julio": 193.0, "adpv_mj": -2.363, "adpv_jj": 0.249, "supl_jj": 6.72}, {"visual": "148C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 205.0, "junio": 198.2, "julio": 202.0, "adpv_mj": -0.268, "adpv_jj": 0.189, "supl_jj": 6.72}, {"visual": "149C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 205.0, "junio": 197.5, "julio": 205.0, "adpv_mj": -0.294, "adpv_jj": 0.376, "supl_jj": 6.72}, {"visual": "150C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 166.0, "junio": 167.5, "julio": 176.0, "adpv_mj": 0.059, "adpv_jj": 0.425, "supl_jj": 6.72}, {"visual": "151C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 211.0, "junio": 200.0, "julio": 212.0, "adpv_mj": -0.433, "adpv_jj": 0.599, "supl_jj": 6.72}, {"visual": "152C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 173.5, "junio": 168.5, "julio": 166.5, "adpv_mj": -0.197, "adpv_jj": -0.1, "supl_jj": 6.72}, {"visual": "153C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 178.5, "junio": 183.0, "julio": 181.0, "adpv_mj": 0.177, "adpv_jj": -0.1, "supl_jj": 6.72}, {"visual": "154C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 159.0, "junio": 166.5, "julio": 173.5, "adpv_mj": 0.295, "adpv_jj": 0.349, "supl_jj": 6.72}, {"visual": "155C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 196.5, "junio": null, "julio": null, "adpv_mj": null, "adpv_jj": null, "supl_jj": null}, {"visual": "156C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 166.0, "junio": 172.0, "julio": 179.0, "adpv_mj": 0.236, "adpv_jj": 0.349, "supl_jj": 6.72}, {"visual": "157C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 167.0, "junio": 173.5, "julio": 167.0, "adpv_mj": 0.255, "adpv_jj": -0.325, "supl_jj": 6.72}, {"visual": "158C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 202.0, "junio": 202.0, "julio": 213.0, "adpv_mj": 0.0, "adpv_jj": 0.551, "supl_jj": 6.72}, {"visual": "159C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 191.0, "junio": 196.5, "julio": 200.0, "adpv_mj": 0.216, "adpv_jj": 0.174, "supl_jj": 6.72}, {"visual": "15", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 265.0, "junio": 264.0, "julio": 270.0, "adpv_mj": -0.033, "adpv_jj": 0.299, "supl_jj": 6.72}, {"visual": "160C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 217.0, "junio": 213.0, "julio": 219.0, "adpv_mj": -0.157, "adpv_jj": 0.301, "supl_jj": 6.72}, {"visual": "161C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 165.5, "junio": 157.0, "julio": 161.5, "adpv_mj": -0.334, "adpv_jj": 0.225, "supl_jj": 6.72}, {"visual": "162C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 213.0, "junio": 231.0, "julio": 240.0, "adpv_mj": 0.709, "adpv_jj": 0.449, "supl_jj": 6.72}, {"visual": "163C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 204.0, "junio": 211.0, "julio": 213.0, "adpv_mj": 0.274, "adpv_jj": 0.1, "supl_jj": 6.72}, {"visual": "164C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 220.0, "junio": 211.0, "julio": 217.0, "adpv_mj": -0.354, "adpv_jj": 0.3, "supl_jj": 6.72}, {"visual": "165C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 168.5, "junio": 175.0, "julio": 182.5, "adpv_mj": 0.256, "adpv_jj": 0.373, "supl_jj": 6.72}, {"visual": "166C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 196.0, "junio": 198.0, "julio": 208.0, "adpv_mj": 0.079, "adpv_jj": 0.499, "supl_jj": 6.72}, {"visual": "167C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 186.0, "junio": 188.5, "julio": 179.5, "adpv_mj": 0.099, "adpv_jj": -0.447, "supl_jj": 6.72}, {"visual": "168C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 149.5, "junio": 142.5, "julio": 150.0, "adpv_mj": -0.275, "adpv_jj": 0.375, "supl_jj": 6.72}, {"visual": "169C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 173.0, "junio": 174.0, "julio": 187.0, "adpv_mj": 0.039, "adpv_jj": 0.651, "supl_jj": 6.72}, {"visual": "16", "Origen": "El Retiro", "Categoria del evento": "Ternero", "mayo": 257.0, "junio": null, "julio": null, "adpv_mj": null, "adpv_jj": null, "supl_jj": null}, {"visual": "170C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 144.0, "junio": 153.0, "julio": 152.0, "adpv_mj": 0.355, "adpv_jj": -0.05, "supl_jj": 6.72}, {"visual": "171C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 239.0, "junio": null, "julio": 234.0, "adpv_mj": null, "adpv_jj": null, "supl_jj": null}, {"visual": "172C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 175.5, "junio": 171.0, "julio": 182.0, "adpv_mj": -0.177, "adpv_jj": 0.549, "supl_jj": 6.72}, {"visual": "173C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 204.0, "junio": 203.0, "julio": 207.0, "adpv_mj": -0.039, "adpv_jj": 0.199, "supl_jj": 6.72}, {"visual": "174C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 157.5, "junio": 164.5, "julio": 177.5, "adpv_mj": 0.275, "adpv_jj": 0.65, "supl_jj": 6.72}, {"visual": "175C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 201.0, "junio": 189.0, "julio": 201.0, "adpv_mj": -0.473, "adpv_jj": 0.598, "supl_jj": 6.72}, {"visual": "176C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 193.0, "junio": 183.5, "julio": 181.0, "adpv_mj": -0.373, "adpv_jj": -0.125, "supl_jj": 6.72}, {"visual": "177C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 174.5, "junio": 176.5, "julio": 182.0, "adpv_mj": 0.079, "adpv_jj": 0.274, "supl_jj": 6.72}, {"visual": "178C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 185.5, "junio": 189.5, "julio": 187.5, "adpv_mj": 0.158, "adpv_jj": -0.1, "supl_jj": 6.72}, {"visual": "179C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 195.0, "junio": 192.5, "julio": 187.5, "adpv_mj": -0.098, "adpv_jj": -0.251, "supl_jj": 6.72}, {"visual": "17", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 208.0, "junio": 207.0, "julio": 215.0, "adpv_mj": -0.033, "adpv_jj": 0.399, "supl_jj": 6.72}, {"visual": "180C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 182.5, "junio": 187.0, "julio": 194.5, "adpv_mj": 0.177, "adpv_jj": 0.375, "supl_jj": 6.72}, {"visual": "181C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 248.0, "junio": 241.0, "julio": 248.0, "adpv_mj": -0.274, "adpv_jj": 0.351, "supl_jj": 6.72}, {"visual": "182C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 228.0, "junio": 223.0, "julio": 227.0, "adpv_mj": -0.196, "adpv_jj": 0.2, "supl_jj": 6.72}, {"visual": "183C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 201.0, "junio": 191.0, "julio": 187.5, "adpv_mj": -0.393, "adpv_jj": -0.175, "supl_jj": 6.72}, {"visual": "184C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 246.0, "junio": 230.0, "julio": 237.0, "adpv_mj": -0.629, "adpv_jj": 0.349, "supl_jj": 6.72}, {"visual": "185C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 195.0, "junio": 205.0, "julio": 217.0, "adpv_mj": 0.394, "adpv_jj": 0.599, "supl_jj": 6.72}, {"visual": "186C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 175.5, "junio": 177.5, "julio": 177.5, "adpv_mj": 0.079, "adpv_jj": 0.0, "supl_jj": 6.72}, {"visual": "187C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 165.0, "junio": 164.5, "julio": 172.0, "adpv_mj": -0.02, "adpv_jj": 0.375, "supl_jj": 6.72}, {"visual": "188C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 243.0, "junio": 235.0, "julio": 235.0, "adpv_mj": -0.314, "adpv_jj": 0.0, "supl_jj": 6.72}, {"visual": "189C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 151.5, "junio": 158.0, "julio": 166.0, "adpv_mj": 0.256, "adpv_jj": 0.399, "supl_jj": 6.72}, {"visual": "18", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 220.0, "junio": 226.0, "julio": 226.0, "adpv_mj": 0.24, "adpv_jj": 0.0, "supl_jj": 6.72}, {"visual": "190C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 195.5, "junio": 194.5, "julio": 204.0, "adpv_mj": -0.039, "adpv_jj": 0.472, "supl_jj": 6.72}, {"visual": "191C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 227.0, "junio": 222.0, "julio": 224.0, "adpv_mj": -0.197, "adpv_jj": 0.1, "supl_jj": 6.72}, {"visual": "192C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 196.5, "junio": 233.0, "julio": 193.5, "adpv_mj": 1.435, "adpv_jj": -1.97, "supl_jj": 6.72}, {"visual": "193C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 163.5, "junio": 150.2, "julio": 158.0, "adpv_mj": -0.523, "adpv_jj": 0.39, "supl_jj": 6.72}, {"visual": "194C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 159.5, "junio": 158.0, "julio": 166.5, "adpv_mj": -0.059, "adpv_jj": 0.426, "supl_jj": 6.72}, {"visual": "195C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 170.0, "junio": 167.0, "julio": 174.0, "adpv_mj": -0.118, "adpv_jj": 0.349, "supl_jj": 6.72}, {"visual": "196C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 222.0, "junio": 221.0, "julio": 226.0, "adpv_mj": -0.039, "adpv_jj": 0.251, "supl_jj": 6.72}, {"visual": "197C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 178.0, "junio": 186.0, "julio": 186.0, "adpv_mj": 0.315, "adpv_jj": 0.0, "supl_jj": 6.72}, {"visual": "198C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 151.0, "junio": 153.0, "julio": 154.5, "adpv_mj": 0.079, "adpv_jj": 0.075, "supl_jj": 6.72}, {"visual": "199C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 157.0, "junio": 158.0, "julio": 165.5, "adpv_mj": 0.039, "adpv_jj": 0.374, "supl_jj": 6.72}, {"visual": "19", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 207.0, "junio": 201.0, "julio": 215.0, "adpv_mj": -0.197, "adpv_jj": 0.7, "supl_jj": 6.72}, {"visual": "200C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 152.5, "junio": 154.0, "julio": 163.0, "adpv_mj": 0.059, "adpv_jj": 0.449, "supl_jj": 6.72}, {"visual": "20", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 209.0, "junio": 210.0, "julio": 221.0, "adpv_mj": 0.04, "adpv_jj": 0.548, "supl_jj": 6.72}, {"visual": "21", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 191.0, "junio": null, "julio": 189.5, "adpv_mj": null, "adpv_jj": null, "supl_jj": null}, {"visual": "23", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 183.0, "junio": 180.5, "julio": 188.5, "adpv_mj": -0.082, "adpv_jj": 0.399, "supl_jj": 6.72}, {"visual": "26C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 162.5, "junio": 166.0, "julio": 179.0, "adpv_mj": 0.137, "adpv_jj": 0.652, "supl_jj": 6.72}, {"visual": "26", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 245.0, "junio": 249.0, "julio": 252.0, "adpv_mj": 0.132, "adpv_jj": 0.15, "supl_jj": 6.72}, {"visual": "27C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 188.5, "junio": 181.0, "julio": 186.5, "adpv_mj": -0.295, "adpv_jj": 0.275, "supl_jj": 6.72}, {"visual": "27ML", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": null, "junio": 303.0, "julio": 315.0, "adpv_mj": null, "adpv_jj": 0.6, "supl_jj": 6.72}, {"visual": "27", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 222.0, "junio": 225.0, "julio": 232.0, "adpv_mj": 0.099, "adpv_jj": 0.349, "supl_jj": 6.72}, {"visual": "28C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 186.0, "junio": 187.5, "julio": 206.0, "adpv_mj": 0.059, "adpv_jj": 0.925, "supl_jj": 6.72}, {"visual": "28", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 241.0, "junio": 241.0, "julio": 248.0, "adpv_mj": 0.0, "adpv_jj": 0.349, "supl_jj": 6.72}, {"visual": "29C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 172.0, "junio": 181.0, "julio": 196.5, "adpv_mj": 0.353, "adpv_jj": 0.776, "supl_jj": 6.72}, {"visual": "29", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 215.0, "junio": 215.0, "julio": 218.0, "adpv_mj": 0.0, "adpv_jj": 0.149, "supl_jj": 6.72}, {"visual": "2", "Origen": "El Retiro", "Categoria del evento": "Toro 1-2", "mayo": 253.0, "junio": null, "julio": null, "adpv_mj": null, "adpv_jj": null, "supl_jj": null}, {"visual": "30C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 182.0, "junio": 175.0, "julio": 179.0, "adpv_mj": -0.275, "adpv_jj": 0.2, "supl_jj": 6.72}, {"visual": "30", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 208.0, "junio": 210.0, "julio": 216.0, "adpv_mj": 0.066, "adpv_jj": 0.299, "supl_jj": 6.72}, {"visual": "31C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 159.5, "junio": 165.0, "julio": 167.0, "adpv_mj": 0.217, "adpv_jj": 0.099, "supl_jj": 6.72}, {"visual": "31", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 173.5, "junio": 162.5, "julio": 170.5, "adpv_mj": -0.362, "adpv_jj": 0.399, "supl_jj": 6.72}, {"visual": "32C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 182.5, "junio": 190.5, "julio": 209.0, "adpv_mj": 0.314, "adpv_jj": 0.926, "supl_jj": 6.72}, {"visual": "32", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 196.5, "junio": 189.0, "julio": 187.5, "adpv_mj": -0.247, "adpv_jj": -0.075, "supl_jj": 6.72}, {"visual": "33C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 169.5, "junio": 176.5, "julio": 191.0, "adpv_mj": 0.276, "adpv_jj": 0.721, "supl_jj": 6.72}, {"visual": "33", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 217.0, "junio": 216.0, "julio": 210.0, "adpv_mj": -0.033, "adpv_jj": -0.299, "supl_jj": 6.72}, {"visual": "34C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 156.0, "junio": 156.0, "julio": 168.0, "adpv_mj": 0.0, "adpv_jj": 0.598, "supl_jj": 6.72}, {"visual": "34", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 194.5, "junio": 199.5, "julio": 205.0, "adpv_mj": 0.165, "adpv_jj": 0.274, "supl_jj": 6.72}, {"visual": "35C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 201.0, "junio": 209.0, "julio": 234.0, "adpv_mj": 0.314, "adpv_jj": 1.249, "supl_jj": 6.72}, {"visual": "35", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 204.0, "junio": 201.0, "julio": 212.0, "adpv_mj": -0.099, "adpv_jj": 0.55, "supl_jj": 6.72}, {"visual": "36C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 156.0, "junio": 158.0, "julio": 174.0, "adpv_mj": 0.079, "adpv_jj": 0.796, "supl_jj": 6.72}, {"visual": "36ML", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": null, "junio": 339.0, "julio": 359.0, "adpv_mj": null, "adpv_jj": 0.999, "supl_jj": 6.72}, {"visual": "36", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 197.5, "junio": 196.0, "julio": 195.5, "adpv_mj": -0.049, "adpv_jj": -0.025, "supl_jj": 6.72}, {"visual": "37C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 189.0, "junio": 192.5, "julio": 207.0, "adpv_mj": 0.137, "adpv_jj": 0.728, "supl_jj": 6.72}, {"visual": "37", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 218.0, "junio": 209.0, "julio": 220.0, "adpv_mj": -0.296, "adpv_jj": 0.549, "supl_jj": 6.72}, {"visual": "38C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 164.0, "junio": 160.0, "julio": 172.5, "adpv_mj": -0.157, "adpv_jj": 0.625, "supl_jj": 6.72}, {"visual": "38", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 229.0, "junio": 217.0, "julio": 215.0, "adpv_mj": -0.395, "adpv_jj": -0.1, "supl_jj": 6.72}, {"visual": "39C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 164.5, "junio": 168.5, "julio": 177.5, "adpv_mj": 0.158, "adpv_jj": 0.448, "supl_jj": 6.72}, {"visual": "39", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 196.0, "junio": 194.0, "julio": 202.0, "adpv_mj": -0.066, "adpv_jj": 0.4, "supl_jj": 6.72}, {"visual": "40C26", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": 229.0, "junio": 231.0, "julio": 235.0, "adpv_mj": 0.078, "adpv_jj": 0.2, "supl_jj": 6.72}, {"visual": "40", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": null, "junio": 203.0, "julio": 208.0, "adpv_mj": null, "adpv_jj": 0.25, "supl_jj": 6.72}, {"visual": "41", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 204.0, "junio": 204.0, "julio": 211.0, "adpv_mj": 0.0, "adpv_jj": 0.349, "supl_jj": 6.72}, {"visual": "45", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 182.5, "junio": 184.0, "julio": 200.0, "adpv_mj": 0.049, "adpv_jj": 0.797, "supl_jj": 6.72}, {"visual": "46", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 204.0, "junio": 200.0, "julio": 207.0, "adpv_mj": -0.132, "adpv_jj": 0.35, "supl_jj": 6.72}, {"visual": "47C", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": null, "junio": 318.0, "julio": 332.0, "adpv_mj": null, "adpv_jj": 0.698, "supl_jj": 6.72}, {"visual": "48", "Origen": "El Retiro", "Categoria del evento": "Toro 1-2", "mayo": 202.0, "junio": null, "julio": null, "adpv_mj": null, "adpv_jj": null, "supl_jj": null}, {"visual": "49", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 180.5, "junio": 174.0, "julio": 183.5, "adpv_mj": -0.214, "adpv_jj": 0.472, "supl_jj": 6.72}, {"visual": "4", "Origen": "El Retiro", "Categoria del evento": "Ternero", "mayo": 257.0, "junio": null, "julio": null, "adpv_mj": null, "adpv_jj": null, "supl_jj": null}, {"visual": "50", "Origen": "El Retiro", "Categoria del evento": "Nov Recría", "mayo": 173.5, "junio": 180.0, "julio": 186.5, "adpv_mj": 0.26, "adpv_jj": 0.324, "supl_jj": 6.72}, {"visual": "52", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 173.5, "junio": 174.5, "julio": null, "adpv_mj": 0.033, "adpv_jj": null, "supl_jj": null}, {"visual": "58C", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": null, "junio": 308.0, "julio": 307.0, "adpv_mj": null, "adpv_jj": -0.05, "supl_jj": 6.72}, {"visual": "5", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 232.0, "junio": 226.0, "julio": 234.0, "adpv_mj": -0.197, "adpv_jj": 0.4, "supl_jj": 6.72}, {"visual": "64C-T1767696838", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": null, "junio": 224.0, "julio": 231.0, "adpv_mj": null, "adpv_jj": 0.35, "supl_jj": 6.72}, {"visual": "7", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 197.5, "junio": 203.0, "julio": 204.0, "adpv_mj": 0.181, "adpv_jj": 0.05, "supl_jj": 6.72}, {"visual": "89C", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": null, "junio": 309.0, "julio": 329.0, "adpv_mj": null, "adpv_jj": 0.998, "supl_jj": 6.72}, {"visual": "8", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 214.0, "junio": 206.0, "julio": 219.0, "adpv_mj": -0.263, "adpv_jj": 0.648, "supl_jj": 6.72}, {"visual": "98C", "Origen": "Gral Obligado", "Categoria del evento": "Nov Recría", "mayo": null, "junio": 286.0, "julio": 305.0, "adpv_mj": null, "adpv_jj": 0.948, "supl_jj": 6.72}, {"visual": "9", "Origen": "El Retiro", "Categoria del evento": "Vaq Recría", "mayo": 242.0, "junio": 231.0, "julio": 244.0, "adpv_mj": -0.362, "adpv_jj": 0.649, "supl_jj": 6.72}]};
+const fmt = (x,d=2)=> x==null||isNaN(x) ? '—' : x.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const f0 = x=> x==null||isNaN(x) ? '—' : x.toLocaleString('es-AR',{maximumFractionDigits:0});
+const TROPA = o=> o==='El Retiro' ? '<span class="badge ml">Propio ML</span>' : '<span class="badge go">Cpra. G.O.</span>';
+const CAMPS = ['Mayo (base)','Junio (12/06)','Julio (02/07)'];
+
+const app = {
+  charts:{},
+  animales(){ // filtrados
+    const t=document.getElementById('f-tropa').value, c=document.getElementById('f-cat').value,
+          q=document.getElementById('f-busca').value.trim().toLowerCase();
+    return D.animales.filter(a=>
+      (t==='all'||a.Origen===t) && (c==='all'||a['Categoria del evento']===c) &&
+      (!q || String(a.visual).toLowerCase().includes(q)));
+  },
+  init(){
+    const cats=[...new Set(D.animales.map(a=>a['Categoria del evento']).filter(Boolean))].sort();
+    const sel=document.getElementById('f-cat');
+    cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);});
+    document.getElementById('pill-fecha').textContent='datos al '+D.hoy;
+    this.consTable(); this.apply();
+    const p=localStorage.getItem('precioNutriliq'); if(p){document.getElementById('precio').value=p;}
+    this.costos();
+  },
+  apply(){
+    const A=this.animales();
+    this.kpis(A); this.chTodo(A); this.chPeso(A); this.chTri(A); this.chPasto(); this.chHist(A); this.tabla(A); this.insight(A); this.costos();
+  },
+  kpis(A){
+    const jj=A.map(a=>a.adpv_jj).filter(x=>x!=null), mj=A.map(a=>a.adpv_mj).filter(x=>x!=null);
+    const m=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+    const adpvJJ=m(jj), adpvMJ=m(mj);
+    document.getElementById('k-n').textContent=A.length;
+    document.getElementById('k-n-c').textContent=jj.length+' con ADPV jun→jul';
+    document.getElementById('k-adpv').textContent=fmt(adpvJJ,3)+' kg/d';
+    const d=adpvJJ!=null&&adpvMJ!=null?adpvJJ-adpvMJ:null;
+    const e=document.getElementById('k-adpv-c');
+    e.textContent=d==null?'':(d>=0?'+':'')+fmt(d,3)+' vs mayo→jun ('+fmt(adpvMJ,3)+')';
+    e.className='c '+(d>=0?'pos':'neg');
+    const p2=D.periodos[1];
+    document.getElementById('k-cons').textContent=f0(p2.g_boca_dia)+' g/boca/d';
+    document.getElementById('k-cons-c').textContent='período '+p2.ini.slice(8,10)+'/06→'+p2.fin.slice(8,10)+'/07 · antes: '+f0(D.periodos[0].g_boca_dia)+' g';
+    // conversión sobre el tramo jun→jul del filtro
+    const gan=A.map(a=>a.adpv_jj!=null?a.adpv_jj*20.03:null).filter(x=>x!=null).reduce((x,y)=>x+y,0);
+    const supl=A.filter(a=>a.adpv_jj!=null).map(a=>a.supl_jj||0).reduce((x,y)=>x+y,0);
+    const conv=gan>0?supl/gan:null;
+    document.getElementById('k-conv').textContent=fmt(conv,2);
+    document.getElementById('k-conv-c').textContent='tramo jun→jul · '+f0(gan)+' kg producidos';
+    this._conv=conv; this._ganJJ=gan;
+    const pj=A.map(a=>a.julio).filter(x=>x!=null);
+    const pjn=A.map(a=>a.junio).filter(x=>x!=null);
+    document.getElementById('k-peso').textContent=f0(m(pj))+' kg';
+    document.getElementById('k-peso-c').textContent=(m(pj)&&m(pjn)?'+'+fmt(m(pj)-m(pjn),1)+' kg vs 12/06':'');
+    const al=A.filter(a=>a.adpv_jj!=null&&a.adpv_jj<0).length;
+    const ka=document.getElementById('k-alertas'); ka.textContent=al;
+    ka.style.color=al>0?'var(--neg)':'var(--pos)';
+  },
+  insight(A){
+    const jj=A.map(a=>a.adpv_jj).filter(x=>x!=null), mj=A.map(a=>a.adpv_mj).filter(x=>x!=null);
+    const m=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+    document.getElementById('insight').innerHTML =
+      '<b>Lectura del asesor:</b> en el tramo mayo→junio (consumo promedio ~'+f0(D.tramo_supl.mj_g)+' g/boca/d, arranque de suplementación el 27/05) la recría estuvo en mantenimiento (ADPV '+fmt(m(mj),3)+' kg/d, típico de entrada al invierno + estrés de destete/traslado). En junio→julio el consumo subió a ~'+f0(D.tramo_supl.jj_g)+' g/boca/d y el ADPV pasó a <b>'+fmt(m(jj),3)+' kg/d</b>. La respuesta acompaña la mayor ingesta del suplemento: cada kg producido llevó ~'+fmt(this._conv,2)+' kg de Nutriliq en ese tramo. <b>El pasto jugó en contra:</b> el índice verde de los lotes cayó de ~39 (08/05) a ~18 (27/06) — Gatton Panic dormante de invierno, >90% seco a fin de junio. La mejora del ADPV ocurrió con el pasto en su peor momento: la respuesta es atribuible al suplemento (la proteína del 10/40MV destraba el aprovechamiento del diferido), no a una mejora del forraje.';
+  },
+  chTodo(A){
+    const BASE=new Date('2026-05-05T00:00:00');
+    const dia=f=>Math.round((new Date(f+'T00:00:00')-BASE)/864e5);
+    const lbl=d=>{const t=new Date(BASE.getTime()+d*864e5);return String(t.getDate()).padStart(2,'0')+'/'+String(t.getMonth()+1).padStart(2,'0');};
+    const m=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+    const pesos=[['2026-05-15','mayo'],['2026-06-12','junio'],['2026-07-02','julio']].map(([f,c])=>{
+      const v=A.map(a=>a[c]).filter(x=>x!=null); return {x:dia(f), y:m(v)};}).filter(p=>p.y!=null);
+    const pasto=D.pasto.map(p=>({x:dia(p.fecha), y:(p.l9+p.l2)/2}));
+    const cons=[{x:dia('2026-05-05'),y:0},{x:dia('2026-05-27'),y:D.periodos[0].g_boca_dia},
+      {x:dia('2026-06-19'),y:D.periodos[1].g_boca_dia},{x:dia('2026-07-04'),y:null}];
+    this.mk('ch-todo','line',{datasets:[
+      {label:'Peso promedio (kg)',data:pesos,borderColor:'#2e7d4f',backgroundColor:'#2e7d4f',borderWidth:3,pointRadius:5.5,tension:.2,yAxisID:'y'},
+      {label:'Índice verde pasto (0-100)',data:pasto,borderColor:'#b98a1f',backgroundColor:'#b98a1f22',borderWidth:2.5,borderDash:[6,4],pointRadius:4,tension:.3,yAxisID:'y1'},
+      {label:'Consumo Nutriliq (g/boca/d)',data:cons,borderColor:'#3f6fa8',backgroundColor:'#3f6fa833',borderWidth:2,stepped:true,fill:true,pointRadius:3,spanGaps:false,yAxisID:'y2'}]},{
+      parsing:false,
+      plugins:{legend:{position:'top',labels:{usePointStyle:true,padding:16}},
+        tooltip:{callbacks:{title:it=>lbl(it[0].parsed.x),
+          label:c=>{const u=c.dataset.yAxisID==='y'?' kg':c.dataset.yAxisID==='y1'?' (índice)':' g/boca/d';
+            return c.dataset.label.split(' (')[0]+': '+fmt(c.parsed.y,c.dataset.yAxisID==='y'?1:0)+u;}}}},
+      scales:{x:{type:'linear',min:0,max:67,ticks:{stepSize:7,callback:v=>lbl(v)},grid:{display:false}},
+        y:{position:'left',title:{display:true,text:'kg'},grace:'10%'},
+        y1:{position:'right',min:0,max:100,title:{display:true,text:'índice verde'},grid:{drawOnChartArea:false}},
+        y2:{position:'right',min:0,max:500,title:{display:true,text:'g/boca/día'},grid:{drawOnChartArea:false}}}});
+  },
+  chPeso(A){
+    const grupos={'El Retiro':'Propios ML','Gral Obligado':'Compra G.O.'};
+    const cols={'El Retiro':'#2e7d4f','Gral Obligado':'#e08b3d'};
+    const ds=Object.keys(grupos).map(o=>{
+      const data=CAMPS.map(c=>{
+        const v=A.filter(a=>a.Origen===o).map(a=>({'Mayo (base)':a.mayo,'Junio (12/06)':a.junio,'Julio (02/07)':a.julio}[c])).filter(x=>x!=null);
+        return v.length?v.reduce((x,y)=>x+y,0)/v.length:null;});
+      return {label:grupos[o],data,borderColor:cols[o],backgroundColor:cols[o]+'22',borderWidth:2.5,tension:.25,pointRadius:5,spanGaps:true};
+    });
+    this.mk('ch-peso','line',{labels:['13–18/05','12/06','02/07'],datasets:ds},{
+      plugins:{legend:{position:'top',labels:{usePointStyle:true}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.parsed.y,1)+' kg'}}},
+      scales:{y:{title:{display:true,text:'kg'},grace:'8%'},x:{grid:{display:false}}}});
+  },
+  chTri(A){
+    const m=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+    const adpv=[m(A.map(a=>a.adpv_mj).filter(x=>x!=null)),m(A.map(a=>a.adpv_jj).filter(x=>x!=null))];
+    this.mk('ch-tri','bar',{labels:['Mayo → Junio','Junio → Julio'],datasets:[
+      {type:'bar',label:'ADPV (kg/d)',data:adpv,backgroundColor:adpv.map(v=>v>=0?'#2e7d4fcc':'#c0453ecc'),borderRadius:6,yAxisID:'y',maxBarThickness:90},
+      {type:'line',label:'Consumo (g/boca/d)',data:[D.tramo_supl.mj_g,D.tramo_supl.jj_g],borderColor:'#3f6fa8',backgroundColor:'#3f6fa8',borderWidth:2.5,pointRadius:5,yAxisID:'y2'}]},{
+      plugins:{legend:{position:'top',labels:{usePointStyle:true}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.dataset.yAxisID==='y'?fmt(c.parsed.y,3):f0(c.parsed.y))}}},
+      scales:{y:{title:{display:true,text:'ADPV kg/día'},grace:'15%'},
+              y2:{position:'right',title:{display:true,text:'g/boca/día'},grid:{drawOnChartArea:false},beginAtZero:true}}});
+  },
+  chPasto(){
+    const P=D.pasto;
+    const labels=P.map(p=>p.fecha.slice(8,10)+'/'+p.fecha.slice(5,7));
+    this.mk('ch-pasto','line',{labels,datasets:[
+      {label:'Lote 9',data:P.map(p=>p.l9),borderColor:'#2e7d4f',backgroundColor:'#2e7d4f22',borderWidth:2.5,tension:.3,pointRadius:4},
+      {label:'Lote 2',data:P.map(p=>p.l2),borderColor:'#b98a1f',backgroundColor:'#b98a1f22',borderWidth:2.5,tension:.3,pointRadius:4}]},{
+      plugins:{legend:{position:'top',labels:{usePointStyle:true}},tooltip:{callbacks:{
+        label:c=>c.dataset.label+': '+fmt(c.parsed.y,1)+(c.dataset.label==='Lote 9'?' · seco '+fmt(P[c.dataIndex].l9_seco,0)+'%':' · seco '+fmt(P[c.dataIndex].l2_seco,0)+'%')}}},
+      scales:{y:{min:0,max:60,title:{display:true,text:'índice verde (0-100)'}},x:{grid:{display:false}}}});
+    const kp=document.getElementById('k-pasto');
+    if(kp){const u=P[P.length-1],p0=P[0];
+      kp.textContent=fmt((u.l9+u.l2)/2,0);
+      const e=document.getElementById('k-pasto-c');
+      e.textContent=(((u.l9+u.l2)/2)-((p0.l9+p0.l2)/2)).toFixed(0)+' pts desde el 08/05 · seco '+fmt((u.l9_seco+u.l2_seco)/2,0)+'%';
+      e.className='c neg';}
+  },
+  chHist(A){
+    const v=A.map(a=>a.adpv_jj).filter(x=>x!=null);
+    const lo=-0.6, step=0.15, n=14;
+    const bins=Array(n).fill(0), labels=[];
+    for(let i=0;i<n;i++) labels.push(fmt(lo+i*step,2)+' a '+fmt(lo+(i+1)*step,2));
+    v.forEach(x=>{let i=Math.floor((x-lo)/step); i=Math.max(0,Math.min(n-1,i)); bins[i]++;});
+    const colors=labels.map((_,i)=> lo+i*step<0 ? '#c0453ecc':'#2e7d4fcc');
+    this.mk('ch-hist','bar',{labels,datasets:[{label:'Animales',data:bins,backgroundColor:colors,borderRadius:4}]},{
+      plugins:{legend:{display:false}},scales:{x:{ticks:{maxRotation:60,minRotation:45,font:{size:10}},grid:{display:false}},y:{title:{display:true,text:'animales'}}}});
+  },
+  consTable(){
+    let h='<thead><tr><th>Período</th><th>Lote</th><th class="num">Litros</th><th class="num">kg (×1,3)</th><th class="num">Días</th><th class="num">Bocas</th><th class="num">g/boca/día</th></tr></thead><tbody>';
+    D.periodos.forEach(p=>{
+      const per=p.fin? p.ini.slice(8,10)+'/'+p.ini.slice(5,7)+' → '+p.fin.slice(8,10)+'/'+p.fin.slice(5,7) : p.ini.slice(8,10)+'/'+p.ini.slice(5,7)+' → hoy <span class="badge ok">en curso</span>';
+      h+='<tr><td>'+per+'</td><td>'+p.lote+'</td><td class="num">'+f0(p.litros)+'</td><td class="num">'+f0(p.kg)+'</td><td class="num">'+(p.dias??'—')+'</td><td class="num">'+p.bocas+' <span style="color:var(--muted)">('+p.bocas_j+'+'+p.bocas_v+'V)</span></td><td class="num"><b>'+(p.g_boca_dia?f0(p.g_boca_dia):'—')+'</b></td></tr>';});
+    document.getElementById('t-cons').innerHTML=h+'</tbody>';
+  },
+  costos(){
+    const p=parseFloat(document.getElementById('precio').value);
+    const eb=document.getElementById('c-boca'), ek=document.getElementById('c-kg');
+    if(!p||isNaN(p)){eb.textContent='';ek.textContent='';return;}
+    localStorage.setItem('precioNutriliq',p);
+    const g=D.periodos[1].g_boca_dia;
+    eb.textContent='≈ $'+f0(g/1000*p)+' /boca/día';
+    ek.textContent=this._conv?('≈ $'+f0(this._conv*p)+' de suplemento por kg producido'):'';
+  },
+  sort:{col:'adpv_jj',dir:1},
+  tabla(A){
+    const cols=[['visual','Caravana'],['Origen','Tropa'],['Categoria del evento','Categoría'],['mayo','Mayo kg'],['junio','Junio kg'],['julio','Julio kg'],['adpv_mj','ADPV may→jun'],['adpv_jj','ADPV jun→jul'],['supl_jj','Nutriliq jun→jul kg'],['estado','Estado']];
+    const s=this.sort;
+    const data=[...A].sort((a,b)=>{const x=a[s.col],y=b[s.col];
+      if(x==null&&y==null)return 0; if(x==null)return 1; if(y==null)return -1;
+      return (x<y?-1:x>y?1:0)*s.dir;});
+    let h='<thead><tr>'+cols.map(c=>{
+      const ar=s.col===c[0]?(s.dir===1?' ▲':' ▼'):'';
+      const num=['mayo','junio','julio','adpv_mj','adpv_jj','supl_jj'].includes(c[0])?' class="num"':'';
+      return '<th'+num+' onclick="app.setSort(\''+c[0]+'\')">'+c[1]+ar+'</th>';}).join('')+'</tr></thead><tbody>';
+    data.forEach(a=>{
+      const alerta=a.adpv_jj!=null&&a.adpv_jj<0;
+      const cls=v=> v==null?'':(v<0?' neg':' pos');
+      h+='<tr><td><b>'+a.visual+'</b></td><td>'+TROPA(a.Origen)+'</td><td>'+(a['Categoria del evento']||'—')+'</td>'+
+        '<td class="num">'+fmt(a.mayo,1)+'</td><td class="num">'+fmt(a.junio,1)+'</td><td class="num">'+fmt(a.julio,1)+'</td>'+
+        '<td class="num'+cls(a.adpv_mj)+'">'+fmt(a.adpv_mj,3)+'</td><td class="num'+cls(a.adpv_jj)+'">'+fmt(a.adpv_jj,3)+'</td>'+
+        '<td class="num">'+fmt(a.supl_jj,1)+'</td>'+
+        '<td>'+(a.adpv_jj==null?'<span class="badge">s/d</span>':alerta?'<span class="badge alerta">⚠ revisar</span>':'<span class="badge ok">OK</span>')+'</td></tr>';});
+    document.getElementById('t-animales').innerHTML=h+'</tbody>';
+    document.getElementById('t-hint').textContent=data.length+' animales · click en los encabezados para ordenar · ⚠ = perdió peso entre el 12/06 y el 02/07 (revisar caravana en próxima pesada: sanidad o error de lectura)';
+  },
+  setSort(c){ if(this.sort.col===c) this.sort.dir*=-1; else {this.sort.col=c; this.sort.dir=1;} this.tabla(this.animales()); },
+  mk(id,type,data,opts){
+    if(this.charts[id]) this.charts[id].destroy();
+    this.charts[id]=new Chart(document.getElementById(id).getContext('2d'),{type,data,
+      options:Object.assign({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false}},opts)});
+  }
+};
+app.init();
+</script>
+</body>
+</html>
